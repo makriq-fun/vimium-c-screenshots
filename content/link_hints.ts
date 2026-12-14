@@ -85,7 +85,7 @@ interface FrameHintsInfo {
 export type AddChildDirectly = (officer: BaseHintWorker, el: AccessableIFrameElement, rect: Rect | null) => boolean
 
 import {
-  VTr, isAlive_, isEnabled_, setupEventListener, keydownEvents_, set_keydownEvents_, timeout_, max_, min_, abs_, OnEdge,
+  VTr, isAlive_, isEnabled_, isTop, setupEventListener, keydownEvents_, set_keydownEvents_, timeout_, max_, min_, abs_, OnEdge,
   clearTimeout_, fgCache, doc, readyState_, chromeVer_, vApi, deref_, getTime, unwrap_ff, OnFirefox, OnChrome,
   Lower, safeCall, os_, firefoxVer_, weakRef_not_ff, weakRef_ff, isTY, isIFrameInAbout_, findOptByHost
 } from "../lib/utils"
@@ -123,7 +123,7 @@ import {
 } from "./hint_filters"
 import { executeHintInOfficer, removeFlash, set_removeFlash } from "./link_actions"
 import { hover_async, lastHovered_ } from "./async_dispatcher"
-import { HookAction, hookOnWnd, contentCommands_, runFallbackKey } from "./port"
+import { HookAction, hookOnWnd, contentCommands_, post_, runFallbackKey } from "./port"
 import { isInteractiveInPage } from "./pagination"
 
 let box_: HTMLDivElement | HTMLDialogElement | null = null
@@ -189,6 +189,10 @@ export const activate = (options: ContentOptions, count: number, force?: 2 | Tim
       // recursively go up and use the topmost frame in a same origin
       return parApi.f(kFgCmd.linkHints, options, count, 2, frameElement_())
     }
+    if (options.m === HintMode.SCREENSHOT && !isTop) {
+      post_({ H: kFgReq.gotoMainFrame, f: 0, c: kFgCmd.linkHints, n: count, a: options })
+      return
+    }
     const useFilter0 = options.useFilter, useFilter = useFilter0 != null ? !!useFilter0 : fgCache.f,
     topFrameInfo: FrameHintsInfo = {h: [], v: null as never, s: coreHints},
     toCleanArray: HintOfficer[] = [], wantTop = options.onTop,
@@ -212,6 +216,7 @@ export const activate = (options: ContentOptions, count: number, force?: 2 | Tim
       , frameInfo: FrameHintsInfo, total: number
       const childFrames: ChildFrame[] = [],
       addChild: AddChildDirectly = (officer, el, rect): boolean => {
+        if (options.m === HintMode.SCREENSHOT) { return true }
         const childApi = detectUsableChild(el),
         childOfficer: HintOfficer | null | undefined = childApi && (childApi.b as HintOfficer)
         if (childOfficer) {
@@ -326,7 +331,8 @@ export const setMode = (mode: HintMode, silent?: BOOL): void => {
     forHover_ = mode1_ > HintMode.min_hovering - 1 && mode1_ < HintMode.max_hovering + 1 ? 1 : 0
     if (silent || noHUD_ || hud_tipTimer) { return }
     let key: string | undefined
-    let msg = onTailEnter && !onWaitingKey ? VTr(kTip.waitForEnter) : VTr(mode_)
+    let msg = onTailEnter && !onWaitingKey ? VTr(kTip.waitForEnter)
+        : VTr(mode_ === HintMode.SCREENSHOT ? kTip.screenshotHint : mode_)
         + (useFilter_ || isHC_ ? ` [${key = isHC_ ? keyStatus_.k + keyStatus_.t : keyStatus_.t}]` : "")
         + (!((useFilter_ || isHC_) && key) && coreHints.d ? VTr(kTip.modalHints) : "")
     hudShow(kTip.raw, msg, true)

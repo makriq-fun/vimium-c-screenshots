@@ -859,6 +859,64 @@ export const getVisibleElements = (view: ViewBox): readonly Hint[] => {
         }
       })
     : !(_i - HintMode.FOCUS_EDITABLE) ? traverse(kSafeAllSelector, hintOptions, getEditable)
+    : !(_i - HintMode.SCREENSHOT) ? ((): Hint[] => {
+      const seen: { [key: string]: 1 } = Object.create(null)
+      const vw = wndSize_(1), vh = wndSize_()
+      const shotSelector = "a[href],button,input,select,textarea,summary,details,img,svg,video,canvas,picture,"
+          + "iframe,table,figure,article,section,aside,main,header,footer,nav,form,pre,blockquote,"
+          + "h1,h2,h3,h4,h5,h6,p,ul,ol,dl,li,td,th,div,span,[role=button],[role=link],[role=dialog],[role=article]"
+      return traverse(shotSelector, hintOptions, (hints: Hint[], element: Element): void => {
+        if (hints.length >= 600) { return }
+        const tag: string = htmlTag_(element)
+        const isSvg = !tag && element.localName === "svg" && "ownerSVGElement" in element
+            && !(element as SVGSVGElement).ownerSVGElement
+        if (!tag && !isSvg) { return }
+        if (tag === INP && (element as HTMLInputElement).type === "hidden") { return }
+        const cr = getVisibleBoundingRect_(element as SafeElement)
+        if (!cr) { return }
+        const w = cr.r - cr.l, h = cr.b - cr.t
+        if (w < 8 || h < 8) { return }
+        const st = getComputedStyle_(element)
+        if (<number> <string | number> st.opacity < 0.05) { return }
+        const media = isSvg || tag === "img" || tag === "video" || tag === "canvas" || tag === "picture"
+            || tag === "iframe" || tag === "table" || tag === "figure"
+        const role = tag ? (attr_s(element as SafeHTMLElement, "role") || "").toLowerCase() : ""
+        const interactive = tag === "a" || tag === "button" || tag === INP || tag === "select"
+            || tag === "textarea" || tag === "summary"
+            || role === "button" || role === "link" || role === "dialog"
+        const block = tag === "article" || tag === "section" || tag === "aside" || tag === "main"
+            || tag === "header" || tag === "footer" || tag === "nav" || tag === "form"
+            || tag === "pre" || tag === "blockquote" || tag === "details" || tag === "dl"
+            || tag === "ul" || tag === "ol" || tag === "li" || tag === "p" || tag === "td" || tag === "th"
+            || (tag.length === 2 && tag[0] === "h" && tag[1] >= "1" && tag[1] <= "6")
+            || role === "article"
+        if (!media && !interactive) {
+          const area = w * h
+          if (block) {
+            if (w < 16 || h < 12) { return }
+            if (!(element.textContent || "").trim()
+                && !querySelector_unsafe_("img,svg,video,canvas,iframe", element as SafeElement)) {
+              return
+            }
+          } else {
+            const hasBorder = parseFloat(st.borderTopWidth) + parseFloat(st.borderRightWidth)
+                + parseFloat(st.borderBottomWidth) + parseFloat(st.borderLeftWidth) > 0
+            const hasBg = st.backgroundImage !== NONE
+                || (st.backgroundColor !== "rgba(0, 0, 0, 0)" && st.backgroundColor !== "transparent")
+            const hasShadow = st.boxShadow !== NONE
+            const hasSurface = hasBg || hasShadow || hasBorder
+            if (!hasSurface && !(element.childElementCount === 0 && (element.textContent || "").trim() && area >= 200)) {
+              return
+            }
+            if (area > vw * vh * 0.85 && !hasShadow && !hasBorder) { return }
+          }
+        }
+        const key = `${Math.round(cr.l / 4)},${Math.round(cr.t / 4)},${Math.round(cr.r / 4)},${Math.round(cr.b / 4)}`
+        if (seen[key]) { return }
+        seen[key] = 1
+        hints.push([element as SafeElementForMouse, cr, ClickType.Default])
+      }, 1, 0, 1) as Hint[]
+    })()
     : !(_i - HintMode.ENTER_VISUAL_MODE) || hintOptions.anyText
     // not use `":not(:empty)"`, because it will require another selectAll to collect shadow hosts
     ? traverse(OnFirefox ? ":not(:-moz-only-whitespace)" : kSafeAllSelector

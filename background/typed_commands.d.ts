@@ -357,6 +357,7 @@ interface CmdNameIds {
   "LinkHints.activateOpenInNewTab": kFgCmd.linkHints
   "LinkHints.activateOpenUrl": kFgCmd.linkHints
   "LinkHints.activateOpenVomnibar": kFgCmd.linkHints
+  "LinkHints.activateScreenshot": kFgCmd.linkHints
   "LinkHints.activateSearchLinkText": kFgCmd.linkHints
   "LinkHints.activateSelect": kFgCmd.linkHints
   "LinkHints.activateUnhover": kFgCmd.linkHints
@@ -473,6 +474,9 @@ interface CmdNameIds {
   scrollToRight: kFgCmd.scroll
   scrollToTop: kFgCmd.scroll
   scrollUp: kFgCmd.scroll
+  screenShotElement: kFgCmd.linkHints
+  screenShotFullPage: kFgCmd.screenshot
+  screenShotViewport: kFgCmd.screenshot
   searchAs: kFgCmd.autoOpen
   searchInAnother: kBgCmd.searchInAnother
   sendToExtension: kBgCmd.sendToExtension

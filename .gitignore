@@ -45,3 +45,8 @@ scripts/*.pem.enc
 scripts/build*.sh
 .env*
 /dist-*
+
+tests/screenshot/.build
+__pycache__/
+tests/e2e/out/
+tests/firefox/out/

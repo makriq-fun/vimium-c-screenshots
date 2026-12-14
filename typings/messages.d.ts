@@ -20,7 +20,7 @@ declare const enum kTip {
   /* 105: */ highContrast_WOB, invisibleElements, imgExt, searchResults, excludeWhenGoNext,
   /* 110: */ kCommonEvents, logOmniFallback, logNotWorkOnSandboxed, logGrabFocus, prev,
   /* 115: */ next, ReplacedHtmlTags, DefaultDoClickOn, DefaultClickableOnHost, readOnly,
-  /* 120: */ defaultIgnoreReadonly, defaultPassEsc, noLineSelected, noTextSelected,
+  /* 120: */ defaultIgnoreReadonly, defaultPassEsc, noLineSelected, noTextSelected, screenshotHint,
   INJECTED_CONTENT_END,
   /* 200: */ XHTML = 200,
   /** used by {@link ../Gulpfile.js} */ extendClick = 999,
@@ -107,7 +107,7 @@ declare const enum kFgReq {
   framesGoBack, i18n, cssLearnt, visualMode, respondForRunKey,
   downloadLink, wait, optionToggled, keyFromOmni, pages,
   showUrl, omniCopy, omniCopied, didLocalMarkTask, recheckTee,
-  afterTee, _deleted1, syncStatus, focusCurTab, END,
+  afterTee, _deleted1, syncStatus, focusCurTab, screenshot, END,
   msg = 90, teeRes = 92, inject = 99,
   command = "command", id = "id", shortcut = "shortcut", focus = "focus", tip = "tip",
 }
@@ -253,12 +253,12 @@ declare const enum kBgCmd {
 declare const enum kFgCmd {
   callTee, findMode, linkHints, marks, scroll, visualMode, vomnibar, insertMode, toggle,
   passNextKey, goNext, autoOpen, focusInput, editText, scrollSelect, toggleStyle, dispatchEventCmd, showHelpDialog,
-  framesGoBack, goToMark,
+  framesGoBack, goToMark, screenshot,
   END, ENDS = "END",
 }
 
 type FgCmdAcrossFrames = kFgCmd.linkHints | kFgCmd.scroll | kFgCmd.vomnibar | kFgCmd.goNext | kFgCmd.framesGoBack
-    | kFgCmd.insertMode | kFgCmd.dispatchEventCmd | kFgCmd.goToMark
+    | kFgCmd.insertMode | kFgCmd.dispatchEventCmd | kFgCmd.goToMark | kFgCmd.screenshot
 
 interface FgOptions extends SafeDict<any> {}
 type SelectActions = "" | "all" | "all-input" | "all-line" | "start" | "end";
@@ -529,6 +529,9 @@ interface CmdOptions {
     /** timeout */ t: number
     /** current frame's ID */ i: number
   }
+  [kFgCmd.screenshot]: {
+    /** mode */ m: "full" | "viewport"
+  }
 }
 
 declare const enum kMarkAction {
@@ -565,6 +568,7 @@ interface FgRes {
   [kFgReq.recheckTee]: /** has the TEE task been used */ boolean
   [kFgReq.afterTee]: FrameMaskType
   [kFgReq.blank]: 0
+  [kFgReq.screenshot]: ScreenshotNS.Res
 }
 interface FgReqWithRes {
   [kFgReq.findQuery]: /** index */ number
@@ -585,6 +589,7 @@ interface FgReqWithRes {
   [kFgReq.recheckTee]: 0
   [kFgReq.afterTee]: /** iframe id; non-positive means on error */ number
   [kFgReq.blank]: 0
+  [kFgReq.screenshot]: ScreenshotNS.Req
 }
 
 interface FgReq {
@@ -916,4 +921,28 @@ interface ExternalMsgs {
 
 interface BgExports {
   onPagesReq? (req: FgReqWithRes[kFgReq.pages]): Promise<FgRes[kFgReq.pages]>
+}
+
+declare namespace ScreenshotNS {
+  interface Rect {
+    /** document coordinates, CSS pixels */ x: number
+    y: number
+    w: number
+    h: number
+  }
+  interface Req {
+    /** action: v=viewport, t=tile, f=finish, a=abort */ t: "v" | "t" | "f" | "a"
+    /** tile index */ i?: number
+    /** target rect (only on tile 0) */ r?: Rect
+    /** actual scrollX */ x?: number
+    /** actual scrollY */ y?: number
+    /** viewport width in CSS px */ vw?: number
+    /** viewport height in CSS px */ vh?: number
+  }
+  interface Res {
+    ok: BOOL
+    /** output width in device px */ w?: number
+    /** output height in device px */ h?: number
+    /** error message */ e?: string
+  }
 }

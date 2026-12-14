@@ -33,6 +33,7 @@ import {
 } from "./async_dispatcher"
 import { omni_box } from "./omni"
 import { execCommand, kInsertText } from "./mode_find"
+import { captureElement } from "./screenshot"
 /* eslint-disable @typescript-eslint/no-floating-promises */
 
 declare var fetch: unknown, AbortController: new () => { signal: object, abort(): void }
@@ -687,6 +688,9 @@ const doPostAction = (): Rect | null => {
       openTextOrUrl(getUrlData())
     } else if (mode1_ < HintMode.max_edit + 1) {
       copyText()
+    } else if (mode1_ === HintMode.SCREENSHOT) {
+      showRect = 0
+      timeout_(captureElement.bind(0, clickEl), 0)
     } else { // HintMode.ENTER_VISUAL_MODE
       selectAllOfNode(clickEl)
       const sel = getSelection_(), caret = hintOptions.caret

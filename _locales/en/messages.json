@@ -6,9 +6,9 @@
   "quickNext_s": { "message": "Go one tab right" },
   "reloadTab_s": { "message": "Reload tab" },
   "userCustomized": { "message": "Custom shortcut" },
-  "name": { "message": "Vimium C - All by Keyboard" },
+  "name": { "message": "Vimium C Screenshots" },
   "description": { "message":
-"A keyboard shortcut tool for keyboard-based page navigation and browser tab operations with an advanced omnibar and global shortcuts"
+"Vimium C fork with native keyboard-only element, full-page and viewport screenshots copied straight to the clipboard"
   },
   "lang1": { "message": "" },
   "i18n": { "message": "" },
@@ -119,6 +119,7 @@
   },
   "122": { "message": "Veuillez sélectionner un mot" },
   "123": { "message": "Veuillez sélectionner du texte" },
+  "124": { "message": "Screenshot element" },
   "200": { "message": "http://www.w3.org/1999/xhtml" },
   "0": { "message": "Open link in current tab" },
   "2": { "message": "Open link in new tab" },

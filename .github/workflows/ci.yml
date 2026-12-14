@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [ "master", "feat/**" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Typecheck & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run tsc
+      - run: npm run test:geometry
+
+  build-firefox:
+    name: Build Firefox (MV2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run mv2-ff
+      - name: Validate manifest with web-ext
+        run: |
+          npm install --no-save web-ext@10.8.0
+          npx web-ext lint --source-dir dist
+      - name: Upload Firefox zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: vimium-c-screenshots-firefox-zip
+          path: "vimium_c-*.zip"
+          if-no-files-found: error
+
+  test-chromium:
+    name: Browser E2E (Chromium MV3, strict CSP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run chrome
+      - name: Install Playwright & X11 tools
+        run: |
+          npm install --no-save playwright@1.65.1
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y xvfb xclip openbox
+      - name: Run Chromium screenshot E2E tests
+        run: |
+          xvfb-run -a --server-args="-screen 0 1600x1200x24" \
+            sh -c 'openbox >/dev/null 2>&1 & sleep 1; exec node tests/e2e/run.js'
+      - name: Upload Chrome zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: vimium-c-screenshots-chrome-zip
+          path: "vimium_c-*.zip"
+          if-no-files-found: error
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-e2e-failure
+          path: tests/e2e/out
+          if-no-files-found: ignore
+
+  test-firefox:
+    name: Browser E2E (Firefox MV2, strict CSP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run mv2-ff
+      - name: Install Firefox Developer Edition & tools
+        run: |
+          curl -L --retry 3 -o /tmp/firefox.tar.xz \
+            "https://download.mozilla.org/?product=firefox-devedition-latest-ssl&os=linux64&lang=en-US"
+          tar -xf /tmp/firefox.tar.xz -C /tmp
+          echo "FIREFOX_BIN=/tmp/firefox/firefox" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y xvfb xclip openbox wmctrl
+          python3 -m pip install --upgrade pip
+          python3 -m pip install selenium pillow
+      - name: Run Firefox screenshot E2E tests
+        run: |
+          XPI=$(ls vimium_c-*.zip | head -1)
+          export EXT_XPI="$XPI"
+          export MOZ_ENABLE_WAYLAND=0 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 MOZ_WEBRENDER=0
+          xvfb-run -a --server-args="-screen 0 1600x1200x24" \
+            sh -c 'openbox >/dev/null 2>&1 & sleep 1; exec python3 tests/firefox/test_firefox.py'
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-e2e-failure
+          path: tests/firefox/out
+          if-no-files-found: ignore
+
+  release:
+    name: Release packages
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [ "unit-tests", "build-firefox", "test-chromium", "test-firefox" ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Collect packages
+        run: |
+          mkdir -p release
+          find artifacts -name 'vimium_c-*.zip' -exec cp {} release/ \;
+          ls -l release
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.zip
+          generate_release_notes: true

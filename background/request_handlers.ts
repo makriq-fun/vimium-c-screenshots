@@ -32,6 +32,7 @@ import {
   handleImageUrl, findContentPort_
 } from "./frame_commands"
 import { onSessionRestored_ } from "./tab_commands"
+import { handleScreenshotReq } from "./screenshot"
 
 let gTabIdOfExtWithVomnibar: number = GlobalConsts.TabIdNone
 let _pageHandlers: Promise<typeof import("./page_handlers")> | null
@@ -675,7 +676,8 @@ set_reqH_([
         clearInterval(timer)
       }
     }, 17)
-  }
+  },
+  /** kFgReq.screenshot: */ handleScreenshotReq
 ])
 
 const onCompletions = function (this: Port, favIcon0: 0 | 1 | 2, list: Array<Readonly<Suggestion>>

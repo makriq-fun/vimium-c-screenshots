@@ -172,5 +172,9 @@
   "zoom": "Nastaviť priblíženie aktuálnej karty",
   "zoomIn": "Priblížiť aktuálnu kartu",
   "zoomOut": "Oddialiť aktuálnu kartu",
-  "zoomReset": "Resetovať úroveň priblíženia"
+  "zoomReset": "Resetovať úroveň priblíženia",
+  "LinkHints.activateScreenshot": "Odfotiť prvok do schránky",
+  "screenShotElement": "Odfotiť prvok do schránky",
+  "screenShotFullPage": "Odfotiť celú stránku do schránky",
+  "screenShotViewport": "Odfotiť viditeľnú oblasť do schránky"
 }
