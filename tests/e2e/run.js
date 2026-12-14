@@ -101,6 +101,7 @@ async function launch(deviceScaleFactor = 1) {
       `--disable-extensions-except=${EXT_PATH}`,
       `--load-extension=${EXT_PATH}`,
       "--no-sandbox",
+      "--disable-gpu",
       "--disable-dev-shm-usage",
       "--disable-backgrounding-occluded-windows",
       "--disable-renderer-backgrounding",
