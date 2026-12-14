@@ -62,7 +62,7 @@ jobs:
           npm install --no-save playwright@1.65.1
           npx playwright install --with-deps chromium
           sudo apt-get update
-          sudo apt-get install -y xvfb xclip openbox
+          sudo apt-get install -y xvfb xclip openbox wmctrl
       - name: Run Chromium screenshot E2E tests
         run: |
           xvfb-run -a --server-args="-screen 0 1600x1200x24" \

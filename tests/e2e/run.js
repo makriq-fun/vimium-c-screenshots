@@ -26,7 +26,7 @@ const ELEMENT_PAGE = `<!doctype html>
   html, body { margin: 0; padding: 0; background: #fff; }
   #spacer { height: 220px; }
   #elem {
-    width: 500px; height: 1500px; margin-left: 60px; box-sizing: border-box;
+    width: 500px; height: 1500px; margin-left: 60px; padding-top: 44px; box-sizing: border-box;
     border: 4px solid rgb(0, 0, 0);
     background: linear-gradient(to bottom,
       rgb(250, 220, 0) 0px, rgb(250, 220, 0) 36px,
@@ -116,6 +116,12 @@ async function launch(deviceScaleFactor = 1) {
     }
   });
   page.on("pageerror", (err) => console.log("[pageerror]", err && err.message || err));
+  context.on("serviceworker", (sw) => {
+    sw.on("console", (msg) => console.log("[sw]", msg.type(), msg.text()));
+  });
+  for (const sw of context.serviceWorkers()) {
+    sw.on("console", (msg) => console.log("[sw]", msg.type(), msg.text()));
+  }
   return { context, page };
 }
 
@@ -190,8 +196,21 @@ const colorNear = (actual, expected, tolerance, label) => {
   }
 };
 
+function focusX11Window() {
+  try {
+    const list = execFileSync("wmctrl", ["-l"], { encoding: "utf8", timeout: 5000 });
+    for (const line of list.split("\n")) {
+      if (line.includes("Chromium") || line.includes("Chrome") || line.includes("screenshot test") || line.includes("Clipped")) {
+        execFileSync("wmctrl", ["-i", "-a", line.split(/\s+/)[0]], { timeout: 5000 });
+        break;
+      }
+    }
+  } catch { /* wmctrl optional outside Linux X11 */ }
+}
+
 async function openAndFocus(page, url) {
   await page.goto(url, { waitUntil: "load" });
+  focusX11Window();
   await page.bringToFront();
   await page.mouse.click(10, 10);
   await delay(400);
@@ -312,17 +331,17 @@ async function main() {
 
   const { context, page } = await launch(1);
   try {
-    console.log("1. element screenshot (ys -> s) with strict CSP & no page clipboard permission");
+    console.log("1. viewport screenshot (yV) with strict CSP & no page clipboard permission");
+    const vpShot = await testViewport(page, origin);
+    console.log("   ", vpShot.width, "x", vpShot.height);
+
+    console.log("2. element screenshot (ys -> s)");
     const elShot = await testElement(page, origin);
     console.log("   ", elShot.width, "x", elShot.height);
 
-    console.log("2. clipped element inside overflow:hidden (ys -> s)");
+    console.log("3. clipped element inside overflow:hidden (ys -> s)");
     const clipShot = await testClippedElement(page, origin);
     console.log("   ", clipShot.width, "x", clipShot.height);
-
-    console.log("3. viewport screenshot (yV)");
-    const vpShot = await testViewport(page, origin);
-    console.log("   ", vpShot.width, "x", vpShot.height);
 
     console.log("4. full page screenshot (yS)");
     const fullShot = await testFullPage(page, origin);

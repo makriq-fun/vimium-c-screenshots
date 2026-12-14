@@ -27,7 +27,7 @@ ELEMENT_PAGE = """<!doctype html>
   html, body { margin: 0; padding: 0; background: #fff; }
   #spacer { height: 220px; }
   #elem {
-    width: 500px; height: 1400px; margin-left: 60px; box-sizing: border-box;
+    width: 500px; height: 1400px; margin-left: 60px; padding-top: 44px; box-sizing: border-box;
     border: 4px solid rgb(0, 0, 0);
     background: linear-gradient(to bottom,
       rgb(250, 220, 0) 0px, rgb(250, 220, 0) 36px,

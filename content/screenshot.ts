@@ -234,7 +234,9 @@ const reportResult = (res: ScreenshotNS.Res | null, aborted: boolean): void => {
   } else if (res && res.ok) {
     hudTip(kTip.raw, 2, `Copied screenshot (${res.w || 0}×${res.h || 0})`)
   } else {
-    hudTip(kTip.raw, 2, "Screenshot failed: " + (res && res.e || "unknown error"))
+    const msg = res && res.e || "unknown error"
+    console.warn("[vimium-c-screenshots] capture failed:", msg)
+    hudTip(kTip.raw, 2, "Screenshot failed: " + msg)
   }
 }
 
